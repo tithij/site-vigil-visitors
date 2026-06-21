@@ -61,12 +61,6 @@ export function createTracker({
 
     const body = JSON.stringify(payload)
 
-    if (typeof navigator.sendBeacon === 'function') {
-      const blob = new Blob([body], { type: 'application/json' })
-      navigator.sendBeacon(endpoint, blob)
-      return
-    }
-
     void fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
