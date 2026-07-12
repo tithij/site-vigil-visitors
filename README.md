@@ -34,7 +34,7 @@ export function App() {
   return (
     <Tracking
       siteId="my-site"
-      endpoint="https://visit-tracker.tithij.workers.dev"
+      endpoint="https://t.site-vigil.com"
     />
   )
 }
@@ -47,7 +47,7 @@ import { createTracker } from 'site-vigil-visitors'
 
 const tracker = createTracker({
   siteId: 'my-site',
-  endpoint: 'https://visit-tracker.tithij.workers.dev',
+  endpoint: 'https://t.site-vigil.com',
 })
 
 tracker.start()
@@ -60,7 +60,7 @@ import { createTracker } from 'site-vigil-visitors'
 
 const tracker = createTracker({
   siteId: 'my-site',
-  endpoint: 'https://visit-tracker.tithij.workers.dev',
+  endpoint: 'https://t.site-vigil.com',
 })
 
 tracker.start()
@@ -77,7 +77,7 @@ export function App() {
     <>
       <Tracking
         siteId="my-site"
-        endpoint="https://visit-tracker.tithij.workers.dev"
+        endpoint="https://t.site-vigil.com"
       />
       <main>Hello world</main>
     </>
@@ -97,7 +97,7 @@ export default function App() {
     <div>
       <Tracking
         siteId="demo-site"
-        endpoint="https://visit-tracker.tithij.workers.dev"
+        endpoint="https://t.site-vigil.com"
       />
 
       <h1>Visit Tracker Demo</h1>
@@ -120,7 +120,7 @@ import { createTracker } from 'site-vigil-visitors'
 
 const tracker = createTracker({
   siteId: 'demo-site',
-  endpoint: 'https://visit-tracker.tithij.workers.dev',
+  endpoint: 'https://t.site-vigil.com',
 })
 
 tracker.trackEvent('button_click', { button: 'hero-cta' })
@@ -139,7 +139,7 @@ export default function TrackingClient() {
   return (
     <Tracking
       siteId="next-app"
-      endpoint="https://visit-tracker.tithij.workers.dev"
+      endpoint="https://t.site-vigil.com"
     />
   )
 }
@@ -155,7 +155,7 @@ Then include it in your app layout or page.
 
   const tracker = createTracker({
     siteId: 'marketing-site',
-    endpoint: 'https://visit-tracker.tithij.workers.dev',
+    endpoint: 'https://t.site-vigil.com',
   })
 
   tracker.start()

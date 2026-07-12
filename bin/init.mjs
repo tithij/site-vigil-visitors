@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline'
 import { readFile, writeFile, access } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const ENDPOINT = 'https://visit-tracker.tithij.workers.dev'
+const ENDPOINT = 'https://t.site-vigil.com'
 
 const CANDIDATES = [
   'src/App.tsx',
@@ -111,7 +111,7 @@ Done! Added <Tracking /> to ${found.rel}.
 
 To verify:
   1. Start your dev server
-  2. Open DevTools → Network, filter for "visit-tracker"
+  2. Open DevTools → Network, filter for "t.site-vigil.com"
   3. Reload — you should see a POST with status 200
 
 Note: make sure "${siteId}" is registered in your Supabase websites table (tracking_id column).

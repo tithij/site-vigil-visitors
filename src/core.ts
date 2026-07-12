@@ -61,27 +61,42 @@ export function createTracker({
 
     const body = JSON.stringify(payload)
 
+    if (typeof navigator.sendBeacon === 'function') {
+      const blob = new Blob([body], { type: 'application/json' })
+      if (navigator.sendBeacon(endpoint, blob)) return
+    }
+
     void fetch(endpoint, {
       method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
       body,
       keepalive: true,
     }).catch(() => {})
   }
 
-  const handleBeforeUnload = () => send('leave')
+  const handlePageLeave = () => send('leave')
+
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') handlePageLeave()
+  }
 
   return {
     start() {
       send('visit')
 
       if (includeLeaveEvent && isBrowser) {
-        window.addEventListener('beforeunload', handleBeforeUnload)
+        window.addEventListener('beforeunload', handlePageLeave)
+        window.addEventListener('pagehide', handlePageLeave)
+        document.addEventListener('visibilitychange', handleVisibilityChange)
       }
     },
     destroy() {
       if (includeLeaveEvent && isBrowser) {
-        window.removeEventListener('beforeunload', handleBeforeUnload)
+        window.removeEventListener('beforeunload', handlePageLeave)
+        window.removeEventListener('pagehide', handlePageLeave)
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
       }
     },
     trackPageView() {
