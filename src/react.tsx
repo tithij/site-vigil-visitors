@@ -1,14 +1,14 @@
 import { useEffect } from 'react'
 import { createTracker, type TrackerConfig } from './core.js'
 
-export interface TrackingProps extends TrackerConfig {}
+export interface SiteVigilProps extends TrackerConfig {}
 
-export function Tracking({
+export function SiteVigil({
   siteId,
   endpoint,
   sessionKey,
   includeLeaveEvent,
-}: TrackingProps) {
+}: SiteVigilProps) {
   useEffect(() => {
     const tracker = createTracker({
       siteId,

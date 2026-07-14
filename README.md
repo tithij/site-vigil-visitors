@@ -23,16 +23,58 @@ For React projects:
 npm install react site-vigil-visitors
 ```
 
+### Automated setup (React)
+
+After installing, run:
+
+```bash
+npx site-vigil-visitors init
+```
+
+This prompts for your site ID, then adds the import and the `<SiteVigil />`
+component to your app entry file (`src/App.tsx`, `src/App.jsx`, `src/main.tsx`,
+or `src/main.jsx`). To skip the prompt:
+
+```bash
+npx site-vigil-visitors init --site-id=my-site
+```
+
+Running `init` again is safe — it does nothing if the snippet is already there.
+
+> npm runs install scripts non-interactively, so the setup cannot prompt for a
+> site ID during `npm install` itself. Always run `init` as a separate step.
+
+## Uninstalling
+
+Run the removal command **before** uninstalling the package (it needs the
+package to still be installed):
+
+```bash
+npx site-vigil-visitors remove
+npm uninstall site-vigil-visitors
+```
+
+`remove` scans every file under `src/` and strips all tracking code: import
+statements referencing this package and any `<SiteVigil />` elements (single- or
+multi-line, either quote style), including the legacy `<Tracking />` name used
+before v0.3.0. If a file still references the package in a
+way it cannot safely remove (for example custom `createTracker` usage), it
+lists that file for manual review.
+
+> npm 7+ no longer runs `preuninstall` scripts, so the package cannot clean up
+> automatically when you run `npm uninstall` — the `remove` command is the
+> supported way to do it.
+
 ## Quick start
 
 ### React
 
 ```tsx
-import { Tracking } from 'site-vigil-visitors/react'
+import { SiteVigil } from 'site-vigil-visitors/react'
 
 export function App() {
   return (
-    <Tracking
+    <SiteVigil
       siteId="my-site"
       endpoint="https://t.site-vigil.com"
     />
@@ -70,12 +112,12 @@ tracker.trackEvent('cta_click', { label: 'Register' })
 ## React usage
 
 ```tsx
-import { Tracking } from 'site-vigil-visitors/react'
+import { SiteVigil } from 'site-vigil-visitors/react'
 
 export function App() {
   return (
     <>
-      <Tracking
+      <SiteVigil
         siteId="my-site"
         endpoint="https://t.site-vigil.com"
       />
@@ -90,12 +132,12 @@ export function App() {
 Here is a minimal Vite + React example using the package:
 
 ```tsx
-import { Tracking } from 'site-vigil-visitors/react'
+import { SiteVigil } from 'site-vigil-visitors/react'
 
 export default function App() {
   return (
     <div>
-      <Tracking
+      <SiteVigil
         siteId="demo-site"
         endpoint="https://t.site-vigil.com"
       />
@@ -133,11 +175,11 @@ Use the React wrapper inside a client component:
 ```tsx
 'use client'
 
-import { Tracking } from 'site-vigil-visitors/react'
+import { SiteVigil } from 'site-vigil-visitors/react'
 
 export default function TrackingClient() {
   return (
-    <Tracking
+    <SiteVigil
       siteId="next-app"
       endpoint="https://t.site-vigil.com"
     />
