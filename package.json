@@ -1,6 +1,6 @@
 {
   "name": "site-vigil-visitors",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Lightweight browser visit tracking with optional React integration.",
   "license": "MIT",
   "type": "module",

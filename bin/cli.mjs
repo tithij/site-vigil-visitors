@@ -6,45 +6,121 @@ import { join, relative } from 'node:path'
 const ENDPOINT = 'https://t.site-vigil.com'
 const PACKAGE = 'site-vigil-visitors'
 
-const CANDIDATES = [
-  'src/App.tsx',
-  'src/App.jsx',
-  'src/main.tsx',
-  'src/main.jsx',
+// Ordered by priority: earlier entries win when multiple candidates are found.
+// Checked directly under src/ only (fast path) — includes the legacy CRA
+// "src/index.tsx" convention, which is too generic to search for recursively
+// (file-based routers commonly have an unrelated routes/index.tsx page).
+const TOP_LEVEL_BASENAMES = [
+  'App.tsx',
+  'App.jsx',
+  'main.tsx',
+  'main.jsx',
+  'index.tsx',
+  'index.jsx',
+]
+
+// Searched anywhere under src/ when nothing matches at the top level. These
+// names are distinctive enough (unlike bare "index.tsx") to trust wherever
+// they're found.
+const RECURSIVE_BASENAMES = [
+  'App.tsx',
+  'App.jsx',
+  'main.tsx',
+  'main.jsx',
+  '__root.tsx',
+  '__root.jsx',
+  'root.tsx',
+  'root.jsx',
+  '_app.tsx',
+  '_app.jsx',
+  'layout.tsx',
+  'layout.jsx',
 ]
 
 const SOURCE_EXTENSIONS = ['.tsx', '.jsx', '.ts', '.js']
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', '.next', '.output'])
 
 // ---------------------------------------------------------------------------
 // shared helpers
 // ---------------------------------------------------------------------------
 
+async function walk(dir, visit) {
+  let entries
+  try {
+    entries = await readdir(dir, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      await walk(full, visit)
+    } else {
+      visit(entry, full)
+    }
+  }
+}
+
+async function findRootFileRecursive(cwd) {
+  const matches = []
+  await walk(join(cwd, 'src'), (entry, full) => {
+    const priority = RECURSIVE_BASENAMES.indexOf(entry.name)
+    if (priority === -1) return
+    const depth = relative(cwd, full).split(/[\\/]/).length
+    matches.push({ path: full, rel: relative(cwd, full), priority, depth })
+  })
+  if (!matches.length) return null
+  matches.sort((a, b) => a.priority - b.priority || a.depth - b.depth || a.rel.localeCompare(b.rel))
+  return { path: matches[0].path, rel: matches[0].rel }
+}
+
+async function promptText(question) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  return new Promise(resolve => {
+    rl.question(question, answer => {
+      rl.close()
+      resolve(answer.trim())
+    })
+  })
+}
+
 async function findAppFile(cwd) {
-  for (const candidate of CANDIDATES) {
+  // Fast path: check top-level src/ directly first (cheap, covers the common case).
+  for (const basename of TOP_LEVEL_BASENAMES) {
+    const candidate = join('src', basename)
     try {
       await access(join(cwd, candidate))
       return { path: join(cwd, candidate), rel: candidate }
     } catch {}
   }
+
+  const recursive = await findRootFileRecursive(cwd)
+  if (recursive) return recursive
+
+  const entryArg = process.argv.find(a => a.startsWith('--entry='))
+  const entry = entryArg
+    ? entryArg.slice('--entry='.length).trim()
+    : await promptText(
+        "Could not auto-detect your app's root file. Enter its path relative to your project root (or press Enter to skip): "
+      )
+
+  if (entry) {
+    try {
+      await access(join(cwd, entry))
+      return { path: join(cwd, entry), rel: entry }
+    } catch {
+      console.log(`Warning: ${entry} does not exist. Falling back to manual instructions.\n`)
+    }
+  }
+
   return null
 }
 
 async function collectSourceFiles(dir, results = []) {
-  let entries
-  try {
-    entries = await readdir(dir, { withFileTypes: true })
-  } catch {
-    return results
-  }
-  for (const entry of entries) {
-    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
-    const full = join(dir, entry.name)
-    if (entry.isDirectory()) {
-      await collectSourceFiles(full, results)
-    } else if (SOURCE_EXTENSIONS.some(ext => entry.name.endsWith(ext))) {
-      results.push(full)
-    }
-  }
+  await walk(dir, (entry, full) => {
+    if (SOURCE_EXTENSIONS.some(ext => entry.name.endsWith(ext))) results.push(full)
+  })
   return results
 }
 
@@ -56,13 +132,7 @@ async function promptSiteId() {
   const arg = process.argv.find(a => a.startsWith('--site-id='))
   if (arg) return arg.slice('--site-id='.length).trim()
 
-  const rl = createInterface({ input: process.stdin, output: process.stdout })
-  return new Promise(resolve => {
-    rl.question('Enter your site ID (e.g. my-website): ', answer => {
-      rl.close()
-      resolve(answer.trim())
-    })
-  })
+  return promptText('Enter your site ID (e.g. my-website): ')
 }
 
 function detectQuote(content) {
@@ -136,7 +206,7 @@ async function init() {
 
   const found = await findAppFile(process.cwd())
   if (!found) {
-    console.log('Could not find src/App.tsx or src/main.tsx. Add manually:\n')
+    console.log("Could not find your app's root file. Add manually:\n")
     printManual(siteId)
     return
   }
@@ -261,7 +331,9 @@ function printUsage() {
 
 Commands:
   init      Add the <Tracking /> snippet to your app (prompts for a site ID,
-            or pass --site-id=my-site)
+            or pass --site-id=my-site). If your app's root file can't be
+            auto-detected, pass --entry=path/to/file or you'll be prompted
+            for one.
   remove    Strip all tracking code from src/ (run BEFORE npm uninstall)
 `)
 }

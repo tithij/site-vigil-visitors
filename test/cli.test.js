@@ -70,6 +70,63 @@ test('init is idempotent', () => {
   assert.equal(once, twice)
 })
 
+test('init finds a nested root file (e.g. TanStack Start __root.tsx) via recursive scan', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'svv-cli-'))
+  mkdirSync(join(dir, 'src', 'routes'), { recursive: true })
+  const rootFixture = `import { Outlet } from "@tanstack/react-router"
+
+function RootComponent() {
+  return (
+    <div className="app-shell">
+      <Outlet />
+    </div>
+  )
+}
+`
+  writeFileSync(join(dir, 'src', 'routes', '__root.tsx'), rootFixture)
+  // A file-based router's routes/index.tsx is a page, not the app root — it
+  // must not shadow __root.tsx during the recursive scan.
+  writeFileSync(
+    join(dir, 'src', 'routes', 'index.tsx'),
+    `export default function HomePage() {
+  return <div className="home">Welcome</div>
+}
+`
+  )
+
+  const out = runCli(dir, 'init', '--site-id=nested-site')
+  assert.match(out, /Done! Added <SiteVigil \/>/)
+
+  const file = readFileSync(join(dir, 'src', 'routes', '__root.tsx'), 'utf-8')
+  assert.match(file, /import { SiteVigil } from "site-vigil-visitors\/react"/)
+  assert.match(file, /<SiteVigil siteId="nested-site" endpoint="https:\/\/t\.site-vigil\.com" \/>/)
+
+  const page = readFileSync(join(dir, 'src', 'routes', 'index.tsx'), 'utf-8')
+  assert.doesNotMatch(page, /SiteVigil/)
+})
+
+test('init uses --entry to target a path outside the auto-detected candidates', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'svv-cli-'))
+  mkdirSync(join(dir, 'app'), { recursive: true })
+  const entryFixture = `import { Outlet } from "some-router"
+
+export default function EntryClient() {
+  return (
+    <div className="root">
+      <Outlet />
+    </div>
+  )
+}
+`
+  writeFileSync(join(dir, 'app', 'entry-client.tsx'), entryFixture)
+
+  const out = runCli(dir, 'init', '--site-id=custom-entry', '--entry=app/entry-client.tsx')
+  assert.match(out, /Done! Added <SiteVigil \/>/)
+
+  const file = readFileSync(join(dir, 'app', 'entry-client.tsx'), 'utf-8')
+  assert.match(file, /<SiteVigil siteId="custom-entry" endpoint="https:\/\/t\.site-vigil\.com" \/>/)
+})
+
 test('remove strips everything init added, restoring the original file', () => {
   const dir = makeProject()
   runCli(dir, 'init', '--site-id=test-site')
