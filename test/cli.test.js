@@ -173,7 +173,7 @@ test('remove also strips the legacy <Tracking> component from pre-0.3.0 installs
       'import { Toaster } from "@/components/ui/sonner"\nimport { Tracking } from "site-vigil-visitors/react"'
     ).replace(
       '            <Toaster />',
-      '            <Toaster />\n            <Tracking siteId="cc2026" endpoint="https://t.site-vigil.com" />'
+      '            <Toaster />\n            <Tracking siteId="legacy-site" endpoint="https://t.site-vigil.com" />'
     )
   )
 
