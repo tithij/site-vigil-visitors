@@ -204,6 +204,17 @@ async function init() {
     process.exit(1)
   }
 
+  // siteId gets written verbatim into a JSX attribute below (`siteId="..."`).
+  // Reject anything that could break out of that attribute (quotes, angle
+  // brackets, newlines, etc.) instead of writing malformed/injected code
+  // into the user's source file.
+  if (!/^[A-Za-z0-9_.:-]+$/.test(siteId)) {
+    console.error(
+      'Error: site ID may only contain letters, numbers, "-", "_", ".", and ":".'
+    )
+    process.exit(1)
+  }
+
   const found = await findAppFile(process.cwd())
   if (!found) {
     console.log("Could not find your app's root file. Add manually:\n")
@@ -330,7 +341,7 @@ function printUsage() {
   console.log(`Usage: npx ${PACKAGE} <command>
 
 Commands:
-  init      Add the <Tracking /> snippet to your app (prompts for a site ID,
+  init      Add the <SiteVigil /> snippet to your app (prompts for a site ID,
             or pass --site-id=my-site). If your app's root file can't be
             auto-detected, pass --entry=path/to/file or you'll be prompted
             for one.
