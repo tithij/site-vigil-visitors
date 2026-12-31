@@ -2,7 +2,7 @@
 
 Lightweight browser visit tracking, with an optional React wrapper, powered by [Site Vigil](https://site-vigil.com).
 
-A small script posts `visit`/`leave`/custom events to Site Vigil's tracking endpoint using `fetch()` with `keepalive`, falling back to `navigator.sendBeacon()` only if `fetch` is unavailable. Nothing runs in the plugin/package other than sending those events — all your traffic data lives in your [dashboard](https://app.site-vigil.com).
+A small script posts `visit` and `leave` events to Site Vigil's tracking endpoint using `fetch()` with `keepalive`, falling back to `navigator.sendBeacon()` only if `fetch` is unavailable. Nothing runs in the plugin/package other than sending those events — all your traffic data lives in your [dashboard](https://app.site-vigil.com).
 
 **Requires a [Site Vigil](https://app.site-vigil.com) account.** This package is a client, not a standalone analytics tool — there's nothing to configure beyond a site ID from your dashboard.
 
@@ -109,7 +109,6 @@ const tracker = createTracker({
 })
 
 tracker.start()
-tracker.trackEvent('cta_click', { label: 'Register' })
 ```
 
 
@@ -132,7 +131,6 @@ Returned methods:
 - `start()` — sends the initial `visit` event and binds unload tracking
 - `destroy()` — removes unload tracking
 - `trackPageView()` — manually sends a `visit` event
-- `trackEvent(action, metadata?)` — sends a custom event
 
 
 
