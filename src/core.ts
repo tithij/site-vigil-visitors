@@ -61,22 +61,56 @@ export function createTracker({
 
     const body = JSON.stringify(payload)
 
-    if (typeof navigator.sendBeacon === 'function') {
-      const blob = new Blob([body], { type: 'application/json' })
-      if (navigator.sendBeacon(endpoint, blob)) return
+    // fetch + keepalive must stay first. sendBeacon returns true once the
+    // request is queued, so if an ad blocker cancels it afterwards there is
+    // no way to notice and fall back.
+    let request: Promise<Response>
+    try {
+      request = fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true,
+      })
+    } catch {
+      // fetch is missing or threw synchronously, so nothing was sent.
+      sendWithBeacon(body)
+      return
     }
 
-    void fetch(endpoint, {
-      method: 'POST',
-      mode: 'cors',
-      credentials: 'omit',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      keepalive: true,
-    }).catch(() => {})
+    // Never resend on rejection: the server may already have the event.
+    void Promise.resolve(request).catch(() => {})
   }
 
-  const handlePageLeave = () => send('leave')
+  const sendWithBeacon = (body: string) => {
+    try {
+      navigator.sendBeacon?.(endpoint, new Blob([body], { type: 'application/json' }))
+    } catch {
+      // Tracking must never break the host page.
+    }
+  }
+
+  // Closing a page fires several of the leave events below, so record only
+  // the first one per page view.
+  let leaveSent = false
+
+  const sendVisit = () => {
+    leaveSent = false
+    send('visit')
+  }
+
+  const handlePageLeave = () => {
+    if (leaveSent) return
+    leaveSent = true
+    send('leave')
+  }
+
+  // Restored from the back/forward cache: the page can be left again.
+  const handlePageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) leaveSent = false
+  }
 
   const handleVisibilityChange = () => {
     if (document.visibilityState === 'hidden') handlePageLeave()
@@ -84,11 +118,12 @@ export function createTracker({
 
   return {
     start() {
-      send('visit')
+      sendVisit()
 
       if (includeLeaveEvent && isBrowser) {
         window.addEventListener('beforeunload', handlePageLeave)
         window.addEventListener('pagehide', handlePageLeave)
+        window.addEventListener('pageshow', handlePageShow)
         document.addEventListener('visibilitychange', handleVisibilityChange)
       }
     },
@@ -96,11 +131,12 @@ export function createTracker({
       if (includeLeaveEvent && isBrowser) {
         window.removeEventListener('beforeunload', handlePageLeave)
         window.removeEventListener('pagehide', handlePageLeave)
+        window.removeEventListener('pageshow', handlePageShow)
         document.removeEventListener('visibilitychange', handleVisibilityChange)
       }
     },
     trackPageView() {
-      send('visit')
+      sendVisit()
     },
     trackEvent(action: string, metadata: TrackMetadata = {}) {
       send(action, metadata)
